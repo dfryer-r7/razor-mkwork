@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 
 # --- Configuration ---
-# Use environment variable or default to ~/workspace
-WS_ROOT="${WORKSPACE_ROOT:-$HOME/workspace}"
+# Use environment variable or default to ~/src
+WS_ROOT="${WORKSPACE_ROOT:-$HOME/src}"
 MASTER_BASE="$WS_ROOT/master"
 WORKTREE_BASE_ROOT="$WS_ROOT/worktrees"
 DEFAULT_ORG="rapid7" # Set your default GitHub Org
