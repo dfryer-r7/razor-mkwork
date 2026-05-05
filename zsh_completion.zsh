@@ -1,6 +1,6 @@
 # mkwork Zsh completion
 _mkwork_zsh_completion() {
-    local ws_root="${WORKSPACE_ROOT:-$HOME/workspace}"
+    local ws_root="${WORKSPACE_ROOT:-$HOME/src}"
     local -a branches repos
     
     if (( CURRENT == 2 )); then
@@ -14,7 +14,7 @@ _mkwork_zsh_completion() {
 compdef _mkwork_zsh_completion mkwork
 
 _rmwork_zsh_completion() {
-    local ws_root="${WORKSPACE_ROOT:-$HOME/workspace}"
+    local ws_root="${WORKSPACE_ROOT:-$HOME/src}"
     local -a branches
     if [[ -d "$ws_root/worktrees" ]]; then
         branches=($(ls -1 "$ws_root/worktrees" 2>/dev/null))

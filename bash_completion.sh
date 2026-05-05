@@ -1,7 +1,7 @@
 # mkwork Bash completion
 _mkwork_bash_completion() {
     local cur prev ws_root master_dir worktree_dir
-    ws_root="${WORKSPACE_ROOT:-$HOME/workspace}"
+    ws_root="${WORKSPACE_ROOT:-$HOME/src}"
     master_dir="$ws_root/master"
     worktree_dir="$ws_root/worktrees"
     
@@ -24,7 +24,7 @@ complete -F _mkwork_bash_completion mkwork
 
 _rmwork_bash_completion() {
     local cur ws_root worktree_dir
-    ws_root="${WORKSPACE_ROOT:-$HOME/workspace}"
+    ws_root="${WORKSPACE_ROOT:-$HOME/src}"
     worktree_dir="$ws_root/worktrees"
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
