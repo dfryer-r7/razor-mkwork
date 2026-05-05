@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+
+# --- Configuration ---
+# Use environment variable or default to ~/workspace
+WS_ROOT="${WORKSPACE_ROOT:-$HOME/workspace}"
+MASTER_BASE="$WS_ROOT/master"
+WORKTREE_BASE_ROOT="$WS_ROOT/worktrees"
+DEFAULT_ORG="rapid7" # Set your default GitHub Org
+
+# Self-Correction: If run from inside 'master' directory, adjust root
+if [[ "$(basename "$(pwd)")" == "master" ]]; then
+    WS_ROOT=$(dirname "$(pwd)")
+    MASTER_BASE="$(pwd)"
+    WORKTREE_BASE_ROOT="$WS_ROOT/worktrees"
+fi
+
+# Ensure base directories exist
+[[ ! -d "$MASTER_BASE" ]] && mkdir -p "$MASTER_BASE"
+[[ ! -d "$WORKTREE_BASE_ROOT" ]] && mkdir -p "$WORKTREE_BASE_ROOT"
+
+if [[ "$#" -lt 1 ]]; then
+    echo "Usage: mkwork <branch-name> [repo1 repo2 ...]"
+    exit 1
+fi
+
+BRANCH=$1
+shift
+REPOS=("$@")
+
+FEAT_HOME="$WORKTREE_BASE_ROOT/$BRANCH"
+mkdir -p "$FEAT_HOME"
+
+for REPO in "${REPOS[@]}"; do
+    # Normalize repo name and slug
+    if [[ "$REPO" == *"/"* ]]; then
+        REPO_NAME=$(echo "$REPO" | cut -d'/' -f2)
+        FULL_SLUG="$REPO"
+    else
+        REPO_NAME="$REPO"
+        FULL_SLUG="$DEFAULT_ORG/$REPO"
+    fi
+
+    SRC_DIR="$MASTER_BASE/$REPO_NAME"
+    TARGET_DIR="$FEAT_HOME/$REPO_NAME"
+
+    # 1. Clone if missing
+    if [[ ! -d "$SRC_DIR" ]]; then
+        echo "🔍 Repo '$REPO_NAME' not found. Cloning $FULL_SLUG..."
+        gh repo clone "$FULL_SLUG" "$SRC_DIR" || continue
+    fi
+
+    # 2. Skip if worktree exists
+    if [[ -d "$TARGET_DIR" ]]; then
+        echo "ℹ️  '$REPO_NAME' already present in $BRANCH."
+        continue
+    fi
+
+    # 3. Fetch latest
+    echo "🔄 Fetching origin master for $REPO_NAME..."
+    git -C "$SRC_DIR" fetch origin master
+
+    # 4. Worktree Logic
+    HAS_LOCAL=$(git -C "$SRC_DIR" branch --list "$BRANCH")
+    HAS_REMOTE=$(git -C "$SRC_DIR" branch -r | grep "origin/$BRANCH")
+
+    if [[ -z "$HAS_LOCAL" && -z "$HAS_REMOTE" ]]; then
+        echo "🌱 Creating new branch '$BRANCH' off origin/master..."
+        git -C "$SRC_DIR" worktree add -b "$BRANCH" "$TARGET_DIR" origin/master
+    else
+        echo "🔗 Linking existing branch '$BRANCH'..."
+        git -C "$SRC_DIR" worktree add "$TARGET_DIR" "$BRANCH"
+    fi
+done
+
+# 5. Regenerate Aggregator POM
+# We use find to avoid 'ls' parsing issues
+CURRENT_REPOS=$(find "$FEAT_HOME" -maxdepth 1 -type d -not -path "$FEAT_HOME" -exec basename {} \;)
+
+if [[ -n "$CURRENT_REPOS" ]]; then
+    {
+        echo '<project xmlns="http://maven.apache.org/POM/4.0.0">'
+        echo '    <modelVersion>4.0.0</modelVersion>'
+        echo '    <groupId>com.local.workspace</groupId>'
+        echo "    <artifactId>work-${BRANCH//[^a-zA-Z0-9]/-}</artifactId>"
+        echo '    <version>1.0.0</version>'
+        echo '    <packaging>pom</packaging>'
+        echo '    <modules>'
+        for r in $CURRENT_REPOS; do
+            echo "        <module>$r</module>"
+        done
+        echo '    </modules>'
+        echo '</project>'
+    } > "$FEAT_HOME/pom.xml"
+fi
+
+echo -e "\n✅ Workspace updated: $FEAT_HOME"
