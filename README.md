@@ -4,6 +4,7 @@ Managing multi-repository Git worktrees for feature-centric development.
 
 ## Table of Contents
 - [Overview](#overview)
+  - [Why this layout?](#why-this-layout)
 - [Installation](#installation)
 - [Workspace Structure](#workspace-structure)
 - [Usage](#usage)
@@ -14,6 +15,15 @@ Managing multi-repository Git worktrees for feature-centric development.
 
 ## Overview
 `razor-mkwork` is a set of shell utilities designed to streamline development across multiple repositories. It leverages Git worktrees to create isolated, feature-centric workspaces where multiple repositories can be co-located and managed as a single project.
+
+### Why this layout?
+This structure is specifically optimized for modern AI-assisted development and LLM-based agentic tools:
+
+- **Unified Context Root**: By co-locating related repositories under a single directory with a root aggregator (like the generated `pom.xml`), LLMs can treat a polyrepo feature as a single project. This drastically reduces the context required to understand cross-repo dependencies.
+- **Explicit Task Scoping**: Each workspace is a "sandbox" dedicated to a specific branch. This provides a clear boundary for LLM agents, ensuring they only operate on the code relevant to the current task without noise from unrelated projects.
+- **Improved Cross-Repo Navigation**: Modern LLMs excel when they can see the "full picture." This layout allows agents to perform atomic, cross-repository refactors and analysis by simply navigating sibling directories.
+- **Environment Stability**: Using worktrees prevents agents from accidentally modifying the primary "source of truth" clones in the `master/` directory, providing a safe and reproducible environment for automated code generation.
+- **IDE & Tooling Synergy**: The layout mirrors how developers naturally group related work, ensuring that both human engineers and AI agents benefit from the same high-signal, low-noise workspace.
 
 ## Installation
 The toolchain can be installed using the `install.sh` script.
