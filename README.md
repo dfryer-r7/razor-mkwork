@@ -5,7 +5,7 @@ Managing multi-repository Git worktrees for feature-centric development.
 ## Table of Contents
 - [Overview](#overview)
 - [Installation](#installation)
-- [Configuration](#configuration)
+- [Workspace Structure](#workspace-structure)
 - [Usage](#usage)
   - [mkwork](#mkwork)
   - [rmwork](#rmwork)
@@ -31,16 +31,26 @@ The toolchain can be installed using the `install.sh` script.
 
 The installer automatically detects your shell (Bash or Zsh) and sets up tab completion.
 
-## Configuration
-The tools organize your code into two main subdirectories under a common root:
+## Workspace Structure
+The tools organize your code into a specialized structure designed for multi-repo feature development. The base directory is defined by the `WORKSPACE_ROOT` environment variable.
 
-- `master/`: Contains the primary clones of all repositories (Source of Truth).
-- `worktrees/`: Contains active feature workspaces, organized by branch name.
+### Directory Layout
+```text
+$WORKSPACE_ROOT/
+├── master/             # Source of Truth: Primary clones of all repositories
+│   ├── repo-a/         # (Usually on 'master' or 'main' branch)
+│   └── repo-b/
+└── worktrees/          # Active Feature Workspaces
+    └── <branch-name>/  # Isolated workspace for a specific feature/task
+        ├── pom.xml     # Generated Root Aggregator POM
+        ├── repo-a/     # Git worktree for repo-a linked to <branch-name>
+        └── repo-b/     # Git worktree for repo-b linked to <branch-name>
+```
 
-### Workspace Root
-The base directory for all managed code is determined by the `WORKSPACE_ROOT` environment variable.
-
-- **Default**: `~/src`
+### Key Components
+- **`master/`**: Contains the primary clones. These should be kept clean and used as the reference point for creating new worktrees. **Do not perform feature work here.**
+- **`worktrees/`**: Contains subdirectories named after Git branches. Each subdirectory is a self-contained workspace containing only the repositories needed for that specific feature.
+- **Aggregator POM**: `mkwork` automatically generates a `pom.xml` at the root of each feature workspace. This enables cross-repo IDE awareness and Maven project management across all included repositories.
 
 ## Usage
 
