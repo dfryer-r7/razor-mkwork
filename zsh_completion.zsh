@@ -12,3 +12,13 @@ _mkwork_zsh_completion() {
     fi
 }
 compdef _mkwork_zsh_completion mkwork
+
+_rmwork_zsh_completion() {
+    local ws_root="${WORKSPACE_ROOT:-$HOME/workspace}"
+    local -a branches
+    if [[ -d "$ws_root/worktrees" ]]; then
+        branches=($(ls -1 "$ws_root/worktrees" 2>/dev/null))
+        _describe 'active worktrees' branches
+    fi
+}
+compdef _rmwork_zsh_completion rmwork

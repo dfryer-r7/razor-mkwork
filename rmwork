@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+# --- Configuration ---
+WS_ROOT="${WORKSPACE_ROOT:-$HOME/workspace}"
+MASTER_BASE="$WS_ROOT/master"
+WORKTREE_BASE_ROOT="$WS_ROOT/worktrees"
+FORCE=false
+
+usage() {
+    echo "Usage: rmwork [-f] <branch-name>"
+    echo "  -f    Force: Remove even if there are uncommitted changes"
+    exit 1
+}
+
+# --- Flag Parsing ---
+while getopts "fh" opt; do
+    case "$opt" in
+        f) FORCE=true ;;
+        h) usage ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND-1))
+
+BRANCH=$1
+
+if [[ -z "$BRANCH" ]]; then
+    usage
+fi
+
+FEAT_HOME="$WORKTREE_BASE_ROOT/$BRANCH"
+
+if [[ ! -d "$FEAT_HOME" ]]; then
+    echo "❌ Error: Feature workspace not found at $FEAT_HOME"
+    exit 1
+fi
+
+echo "🧹 Cleaning up feature: $BRANCH"
+
+# 1. Identify repos in the worktree
+# We look for directories that contain a .git file (which worktrees use)
+REPOS=$(find "$FEAT_HOME" -maxdepth 2 -name ".git" -type f | xargs -I {} dirname {})
+
+for REPO_PATH in $REPOS; do
+    REPO_NAME=$(basename "$REPO_PATH")
+    echo "📦 Removing worktree: $REPO_NAME"
+
+    if [ "$FORCE" = true ]; then
+        git -C "$REPO_PATH" worktree remove --force "$REPO_PATH"
+    else
+        git -C "$REPO_PATH" worktree remove "$REPO_PATH"
+        if [ $? -ne 0 ]; then
+            echo "⚠️  Failed to remove $REPO_NAME. You might have uncommitted changes."
+            echo "   Use 'rmwork -f $BRANCH' to override."
+            exit 1
+        fi
+    fi
+done
+
+# 2. Cleanup the feature directory (POM, etc.)
+echo "🗑️  Deleting workspace directory..."
+rm -rf "$FEAT_HOME"
+
+# 3. Prune master repos
+# Sometimes git metadata lingers; this ensures master/ stays clean
+echo "✨ Pruning git metadata in master/..."
+find "$MASTER_BASE" -maxdepth 1 -type d -not -path "$MASTER_BASE" -exec git -C {} worktree prune \;
+
+echo -e "\n✅ Workspace '$BRANCH' has been scrubbed."

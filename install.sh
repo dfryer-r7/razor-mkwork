@@ -43,14 +43,18 @@ echo "🛠️  Installing mkwork toolchain..."
 # We only create RC_DIR if it was explicitly passed or we are using the default
 mkdir -p "$STEERING_DIR" "$BIN_DIR"
 
-# --- 2. Install mkwork Script ---
-TARGET_BIN="$BIN_DIR/mkwork"
-if [ -f "$TARGET_BIN" ] && [ "$FORCE" = false ]; then
-    echo "⏭️  $TARGET_BIN exists. Skipping."
-else
-    cp "./mkwork" "$TARGET_BIN" && chmod +x "$TARGET_BIN"
-    echo "✅ Installed mkwork to $BIN_DIR"
-fi
+# --- 2. Install Scripts ---
+for SCRIPT in "mkwork" "rmwork"; do
+    TARGET_BIN="$BIN_DIR/$SCRIPT"
+    if [ -f "$TARGET_BIN" ] && [ "$FORCE" = false ]; then
+        echo "⏭️  $TARGET_BIN exists. Skipping."
+    else
+        if [ -f "./$SCRIPT" ]; then
+            cp "./$SCRIPT" "$TARGET_BIN" && chmod +x "$TARGET_BIN"
+            echo "✅ Installed $SCRIPT to $BIN_DIR"
+        fi
+    fi
+done
 
 # --- 3. Install Steering Doc ---
 TARGET_STEERING="$STEERING_DIR/GIT_WORKFLOW.md"

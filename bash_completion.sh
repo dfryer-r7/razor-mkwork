@@ -21,3 +21,15 @@ _mkwork_bash_completion() {
     fi
 }
 complete -F _mkwork_bash_completion mkwork
+
+_rmwork_bash_completion() {
+    local cur ws_root worktree_dir
+    ws_root="${WORKSPACE_ROOT:-$HOME/workspace}"
+    worktree_dir="$ws_root/worktrees"
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    if [[ -d "$worktree_dir" ]]; then
+        COMPREPLY=( $(compgen -W "$(ls -1 "$worktree_dir")" -- "$cur") )
+    fi
+}
+complete -F _rmwork_bash_completion rmwork
