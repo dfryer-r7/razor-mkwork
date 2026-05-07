@@ -32,10 +32,10 @@ done
 CURRENT_SHELL=$(basename "$SHELL")
 if [ "$CURRENT_SHELL" = "zsh" ]; then
     SHELL_RC="$HOME/.zshrc"
-    COMP_SRC="./completion.zsh"
+    COMP_SRC="./zsh_completion.zsh"
 else
     SHELL_RC="$HOME/.bashrc"
-    COMP_SRC="./completion.bash"
+    COMP_SRC="./bash_completion.bash"
 fi
 
 echo "🛠️  Installing mkwork toolchain..."
